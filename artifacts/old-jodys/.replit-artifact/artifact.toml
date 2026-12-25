@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "The Old Jody's Restaurant"
+description = "A mobile-first homepage for The Old Jody's Restaurant in Temple, Texas, with its verified menu, family history, hours, payment notice, and directions."
+version = "1.0.0"
+id = "artifacts/old-jodys"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 19690
+
+[services.development]
+run = "pnpm --filter @workspace/old-jodys run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/old-jodys", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/old-jodys/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "19690"
+BASE_PATH = "/"
