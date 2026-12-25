@@ -1,318 +1,394 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { MapPin, Phone } from 'lucide-react';
 
-const phoneHref = 'tel:+12547789954';
-const address = '1219 South 1st St #A, Temple, TX 76504';
+import { BurgerArt, CobblerArt, Divider, FishArt, OnionArt, SkilletArt } from '@/components/line-art';
+import { address, mapsHref, menuCategories, phoneHref, timeline } from '@/data';
+import { useReveal } from '@/hooks/use-reveal';
+import { hoursStatus } from '@/lib/hours';
+import { gallery, hero, neonSign, nowPhoto, plates, thenPhoto, type Photo } from '@/photos';
 
-type MenuItem = { name: string; detail?: string; price?: string };
-type MenuCategory = { label: string; note?: string; items: MenuItem[] };
+const categoryArt = [SkilletArt, BurgerArt, OnionArt, FishArt, CobblerArt];
+const week = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
-const menuCategories: MenuCategory[] = [
-  {
-    label: 'Specialties',
-    items: [
-      { name: 'Legendary Hand-Breaded Chicken Fried Steak' },
-      { name: 'Chicken Fried Chicken' },
-      { name: '10 oz & 16 oz Rib Eye' },
-      { name: 'Tenderloin Tips', detail: 'Fried or grilled' },
-      { name: 'Steak & Shrimp' },
-      { name: 'Hamburger Steak' },
-      { name: 'Pork Cutlet' },
-      { name: 'Beef Liver & Onions' },
-      { name: 'Meatloaf', detail: 'Mon–Wed' },
-    ],
-  },
-  {
-    label: 'Burgers & Sandwiches',
-    items: [
-      { name: '1/3 lb Jody Burger', detail: 'All natural, with all the fixins; single, double, or triple meat' },
-      { name: 'Club Sandwich' },
-      { name: 'Steak Sandwich' },
-      { name: 'Pork Sandwich' },
-      { name: 'Fish Sandwich' },
-      { name: 'BLT' },
-      { name: 'Homemade Chili' },
-      { name: 'Frito Pie' },
-      { name: 'Seasonal Stew & Cornbread' },
-      { name: 'Seasonal Chicken & Dumplings' },
-    ],
-  },
-  {
-    label: 'Appetizers',
-    items: [
-      { name: 'Double-Battered Onion Bloomer', price: '$6.99' },
-      { name: 'Homemade Onion Rings' },
-      { name: 'Fried Gator' },
-      { name: 'Bacon Wrapped Shrimp' },
-      { name: 'Frog Legs' },
-      { name: 'Fried Okra' },
-      { name: 'Fried Tomatoes' },
-      { name: 'Fried Mushrooms' },
-      { name: 'Fried Pickles' },
-      { name: "Joey's Jalapenos" },
-      { name: 'Chili Cheese Fries' },
-    ],
-  },
-  {
-    label: 'Seafood',
-    note: 'Served with salad, choice of fries, baked potato, or mashed potatoes, and rolls.',
-    items: [
-      { name: 'Catfish', detail: 'Whole or fillets' },
-      { name: 'Shrimp' },
-      { name: 'Coconut Shrimp' },
-      { name: 'Shrimp & Catfish' },
-      { name: 'Grilled Fish' },
-      { name: 'Fresh Oysters', detail: 'Seasonal' },
-    ],
-  },
-  {
-    label: 'Desserts & Drinks',
-    items: [
-      { name: 'Peach Cobbler' },
-      { name: 'Banana Pudding' },
-      { name: 'Fried Ice Cream' },
-      { name: 'Fried Oreos' },
-      { name: 'Fried Twinkies' },
-      { name: 'Sweet Tea', detail: 'Free refills' },
-      { name: "Joey's Cold Draft Beer on tap", detail: '22 oz, 32 oz, 34 oz XL — Bud, Bud Light, ZiegenBock & Red Beer' },
-    ],
-  },
-];
+function Picture({ photo, eager = false }: { photo: Photo; eager?: boolean }) {
+  return (
+    <img
+      src={photo.src}
+      width={photo.width}
+      height={photo.height}
+      alt={photo.alt}
+      style={{ objectPosition: photo.focus }}
+      loading={eager ? 'eager' : 'lazy'}
+      decoding="async"
+      fetchPriority={eager ? 'high' : 'auto'}
+    />
+  );
+}
 
-const timeline = [
-  { year: '1958', text: "Jody and Mary Franks opened Jody's Big Burger in Temple. Jody cooked; Mary was the carhop." },
-  { year: '1963', text: "They bought Snappy's Drive Inn, which became Jody's Snappy Drive Inn, known today as The Old Jody's Restaurant." },
-  { year: '1984', text: 'Their son Joey Franks took over.' },
-  { year: 'Today', text: 'Joey and his wife Sheryl Franks carry on the family tradition, with another generation of grandchildren growing up in the restaurant.' },
-];
+/** Arrow, Home and End keys for a tab list. */
+function useTabs(count: number) {
+  const [active, setActive] = useState(0);
+  const refs = useRef<Array<HTMLButtonElement | null>>([]);
+
+  const tabProps = (index: number) => ({
+    ref: (node: HTMLButtonElement | null) => {
+      refs.current[index] = node;
+    },
+    type: 'button' as const,
+    role: 'tab',
+    'aria-selected': active === index,
+    tabIndex: active === index ? 0 : -1,
+    onClick: () => setActive(index),
+    onKeyDown: (event: KeyboardEvent) => {
+      const next = {
+        ArrowRight: index + 1,
+        ArrowDown: index + 1,
+        ArrowLeft: index - 1,
+        ArrowUp: index - 1,
+        Home: 0,
+        End: count - 1,
+      }[event.key];
+      if (next === undefined) return;
+      event.preventDefault();
+      const wrapped = (next + count) % count;
+      setActive(wrapped);
+      refs.current[wrapped]?.focus();
+    },
+  });
+
+  return { active, tabProps };
+}
+
+function CallButton({ testId, children }: { testId: string; children?: ReactNode }) {
+  return (
+    <a className="button button-primary" href={phoneHref} data-testid={testId}>
+      <Phone aria-hidden="true" />
+      {children ?? 'Call (254) 778-9954'}
+    </a>
+  );
+}
+
+function DirectionsButton({ testId }: { testId: string }) {
+  return (
+    <a className="button button-secondary" href={mapsHref} target="_blank" rel="noreferrer" data-testid={testId}>
+      <MapPin aria-hidden="true" />
+      Get directions
+    </a>
+  );
+}
 
 function App() {
-  const [activeCategory, setActiveCategory] = useState(0);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const [status, setStatus] = useState(() => hoursStatus());
+  const plateTabs = useTabs(plates.length);
+  const menuTabs = useTabs(menuCategories.length);
+  const stripRef = useRef<HTMLUListElement>(null);
+  useReveal();
 
   useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
+    const timer = window.setInterval(() => setStatus(hoursStatus()), 60_000);
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
       if (event.key === 'Escape') setMobileOpen(false);
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, []);
 
-  const selectTab = (next: number, focus = false) => {
-    const index = (next + menuCategories.length) % menuCategories.length;
-    setActiveCategory(index);
-    if (focus) tabRefs.current[index]?.focus();
-  };
   const closeMobileNav = () => setMobileOpen(false);
+  const scrollStrip = (direction: 1 | -1) => {
+    const strip = stripRef.current;
+    strip?.scrollBy({ left: direction * strip.clientWidth * 0.8 });
+  };
 
   return (
     <>
       <header className="site-header">
         <div className="container nav-inner">
           <a className="wordmark" href="#top" aria-label="The Old Jody's Restaurant home" data-testid="link-home">
-            <span className="wordmark-name">The Old Jody’s</span>
-            <span className="wordmark-kind">Restaurant</span>
+            The Old Jody’s
           </a>
           <nav id="mobile-navigation" className={`nav-links${mobileOpen ? ' is-open' : ''}`} aria-label="Main navigation">
+            <a href="#plates" onClick={closeMobileNav} data-testid="link-plates">House plates</a>
             <a href="#menu" onClick={closeMobileNav} data-testid="link-menu">Menu</a>
             <a href="#story" onClick={closeMobileNav} data-testid="link-story">Story</a>
-            <a href="#visit" onClick={closeMobileNav} data-testid="link-directions">Directions</a>
+            <a href="#visit" onClick={closeMobileNav} data-testid="link-directions">Visit</a>
           </nav>
-          <a className="call-button header-call mono" href={phoneHref} data-testid="link-call-header">Call (254) 778-9954</a>
+          <CallButton testId="link-call-header" />
           <button
             className="mobile-toggle"
             type="button"
-            aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={mobileOpen}
             aria-controls="mobile-navigation"
             onClick={() => setMobileOpen((open) => !open)}
             data-testid="button-mobile-menu"
           >
-            <span>{mobileOpen ? 'Close' : 'Menu'}</span>
+            {mobileOpen ? 'Close' : 'Menu'}
           </button>
         </div>
       </header>
+
       <main id="top">
         <section className="hero" aria-labelledby="hero-title">
           <div className="container hero-grid">
             <div className="hero-copy">
-              <h1 id="hero-title">Temple's table since 1963</h1>
-              <p className="hero-lede">Hand-breaded chicken fried steak, 1/3 lb Jody Burgers, and three generations of Franks family country cooking on South 1st Street.</p>
-              <div className="hero-actions">
-                <a className="call-button mono" href={phoneHref} data-testid="link-call-hero">Call (254) 778-9954</a>
-                <a className="quiet-link" href="#visit" data-testid="link-hours-directions">Hours &amp; directions</a>
+              <h1 id="hero-title">Temple’s table since 1963</h1>
+              <p className="hero-lede">
+                Hand-breaded chicken fried steak from the Franks family, feeding Temple since 1958.
+              </p>
+              <div className="actions">
+                <CallButton testId="link-call-hero" />
+                <DirectionsButton testId="link-directions-hero" />
               </div>
+              <dl className="hero-facts">
+                <div>
+                  <dt>{status.message}</dt>
+                  <dd>Monday to Saturday, 10 AM to 9 PM. Closed Sunday</dd>
+                </div>
+                <div>
+                  <dt>Cash or Check Only</dt>
+                  <dd>Please come prepared</dd>
+                </div>
+              </dl>
             </div>
-            <aside className="counter" aria-labelledby="counter-title">
-              <div className="counter-title"><h2 id="counter-title">Today at the Counter</h2></div>
-              <div className="ledger-row">
-                <span className="ledger-label">Hours</span>
-                <span className="ledger-value">Mon–Sat, <span className="mono">10:00 AM–9:00 PM</span><br />Closed Sunday</span>
+            <figure className="hero-photo">
+              <Picture photo={hero} eager />
+              <div className="hero-sign">
+                <Picture photo={neonSign} eager />
               </div>
-              <div className="ledger-row">
-                <span className="ledger-label">Location</span>
-                <span className="ledger-value">1219 South 1st St #A<br />Temple, TX 76504</span>
-              </div>
-              <div className="ledger-row">
-                <span className="ledger-label">Service</span>
-                <span className="ledger-value">Dine-In, Curbside &amp; Pickup Window</span>
-              </div>
-              <p className="ledger-note">Cash or Check Only</p>
-            </aside>
+              <figcaption>Look for the blue hat on South 1st</figcaption>
+            </figure>
           </div>
         </section>
 
-        <section className="section rule-top" id="menu" aria-labelledby="menu-title">
+        <section className="section plates" id="plates" aria-labelledby="plates-title">
           <div className="container">
-            <div className="section-heading">
+            <div className="section-heading" data-reveal>
+              <h2 id="plates-title">What folks come in for</h2>
+              <p>Pick a plate.</p>
+            </div>
+            <div className="plate-stage" data-reveal>
+              <div className="plate-list" role="tablist" aria-label="House plates" aria-orientation="vertical">
+                {plates.map((plate, index) => (
+                  <button
+                    key={plate.id}
+                    id={`plate-tab-${plate.id}`}
+                    aria-controls={`plate-panel-${plate.id}`}
+                    className="plate-tab"
+                    data-testid={`tab-plate-${plate.id}`}
+                    {...plateTabs.tabProps(index)}
+                  >
+                    {plate.name}
+                  </button>
+                ))}
+              </div>
+              {plates.map((plate, index) => (
+                <div
+                  key={plate.id}
+                  className="plate-panel"
+                  id={`plate-panel-${plate.id}`}
+                  role="tabpanel"
+                  aria-labelledby={`plate-tab-${plate.id}`}
+                  hidden={plateTabs.active !== index}
+                >
+                  <figure>
+                    <Picture photo={plate.photo} />
+                  </figure>
+                  <div className="plate-note">
+                    <p>{plate.note}</p>
+                    {plate.price && <p className="plate-price">{plate.price}</p>}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="section menu" id="menu" aria-labelledby="menu-title">
+          <div className="container">
+            <div className="section-heading" data-reveal>
               <h2 id="menu-title">From the menu</h2>
               <p>Call for current pricing and seasonal specials.</p>
             </div>
-            <div className="menu-tabs" role="tablist" aria-label="Menu categories" data-testid="menu-category-tabs">
+            <div className="menu-board" data-reveal>
+              <div className="menu-tabs" role="tablist" aria-label="Menu categories" data-testid="menu-category-tabs">
+                {menuCategories.map((category, index) => {
+                  const Art = categoryArt[index];
+                  return (
+                    <button
+                      key={category.label}
+                      id={`menu-tab-${index}`}
+                      aria-controls={`menu-panel-${index}`}
+                      className="menu-tab"
+                      data-testid={`tab-menu-${index}`}
+                      {...menuTabs.tabProps(index)}
+                    >
+                      <Art />
+                      <span>{category.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
               {menuCategories.map((category, index) => (
-                <button
+                <div
                   key={category.label}
-                  ref={(node) => { tabRefs.current[index] = node; }}
-                  className="menu-tab"
-                  id={`menu-tab-${index}`}
-                  type="button"
-                  role="tab"
-                  aria-selected={activeCategory === index}
-                  aria-controls={`menu-panel-${index}`}
-                  tabIndex={activeCategory === index ? 0 : -1}
-                  onClick={() => selectTab(index)}
-                  onKeyDown={(event) => {
-                    if (event.key === 'ArrowRight') { event.preventDefault(); selectTab(index + 1, true); }
-                    if (event.key === 'ArrowLeft') { event.preventDefault(); selectTab(index - 1, true); }
-                    if (event.key === 'Home') { event.preventDefault(); selectTab(0, true); }
-                    if (event.key === 'End') { event.preventDefault(); selectTab(menuCategories.length - 1, true); }
-                  }}
-                  data-testid={`tab-menu-${index}`}
+                  className="menu-panel"
+                  id={`menu-panel-${index}`}
+                  role="tabpanel"
+                  aria-labelledby={`menu-tab-${index}`}
+                  hidden={menuTabs.active !== index}
+                  tabIndex={0}
+                  data-testid={`panel-menu-${index}`}
                 >
-                  {category.label}
-                </button>
+                  {category.note && <p className="menu-subnote">{category.note}</p>}
+                  <ul className="menu-grid">
+                    {category.items.map((item) => (
+                      <li
+                        className="menu-item"
+                        key={item.name}
+                        data-testid={`menu-item-${item.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}
+                      >
+                        <div className="menu-item-line">
+                          <span className="menu-item-name">{item.name}</span>
+                          {item.price && (
+                            <>
+                              <span className="leader" aria-hidden="true" />
+                              <span className="menu-price">{item.price}</span>
+                            </>
+                          )}
+                        </div>
+                        {item.detail && <span className="menu-item-detail">{item.detail}</span>}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               ))}
             </div>
-            {menuCategories.map((category, index) => (
-              <div
-                key={category.label}
-                className="menu-panel"
-                id={`menu-panel-${index}`}
-                role="tabpanel"
-                aria-labelledby={`menu-tab-${index}`}
-                hidden={activeCategory !== index}
-                tabIndex={0}
-                data-testid={`panel-menu-${index}`}
-              >
-                <div className="menu-grid">
-                  {category.note && <p className="menu-subnote">{category.note}</p>}
-                  {category.items.map((item) => (
-                    <div className="menu-item" key={item.name} data-testid={`menu-item-${item.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}>
-                      <div className="menu-item-name">
-                        {item.name}
-                        {item.detail && <span className="menu-item-detail">{item.detail}</span>}
-                      </div>
-                      {item.price && <span className="menu-price">{item.price}</span>}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ))}
-            <p className="menu-pricing-note">Call (254) 778-9954 for current pricing and seasonal specials.</p>
           </div>
         </section>
+
+        <Divider />
 
         <section className="section story" id="story" aria-labelledby="story-title">
-          <div className="container story-top">
-            <div className="story-heading">
-              <p className="eyebrow">The Franks family</p>
-              <h2 id="story-title">A table passed down.</h2>
+          <div className="container story-grid">
+            <div className="story-side">
+              <h2 id="story-title">A table passed down</h2>
+              <figure data-reveal>
+                <Picture photo={thenPhoto} />
+                <figcaption>Jody’s Big Burger, 1960s</figcaption>
+              </figure>
+              <figure data-reveal>
+                <Picture photo={nowPhoto} />
+                <figcaption>The Old Jody’s, 2020</figcaption>
+              </figure>
             </div>
-            <div className="story-copy">
-              <p>Jody and Mary Franks began serving Temple in 1958, with Jody at the grill and Mary working as the carhop. Five years later, they bought Snappy’s Drive Inn.</p>
-              <p>That became Jody’s Snappy Drive Inn, known today as The Old Jody’s Restaurant. In 1984, their son Joey took over. Today, Joey and his wife Sheryl carry on the family tradition as another generation of grandchildren grows up in the restaurant.</p>
-              <div className="timeline" aria-label="The Franks family timeline">
+            <div>
+              <ol className="timeline" aria-label="The Franks family timeline">
                 {timeline.map((event) => (
-                  <div className="timeline-row" key={event.year}>
+                  <li key={event.year} data-reveal>
                     <span className="timeline-year">{event.year}</span>
                     <p>{event.text}</p>
-                  </div>
+                  </li>
                 ))}
-              </div>
-              <p className="signoff">Y'all come back.</p>
+              </ol>
+              <p className="signoff" data-reveal>Y’all come back.</p>
             </div>
           </div>
         </section>
 
-        <section className="visit-band" id="visit" aria-labelledby="visit-title">
+        <section className="section room" aria-labelledby="room-title">
+          <div className="container section-heading" data-reveal>
+            <h2 id="room-title">Around the diner</h2>
+            <div className="strip-controls">
+              <button type="button" onClick={() => scrollStrip(-1)}>Previous</button>
+              <button type="button" onClick={() => scrollStrip(1)}>Next</button>
+            </div>
+          </div>
+          <ul className="strip" ref={stripRef} tabIndex={0} aria-label="Photos from The Old Jody’s">
+            {gallery.map((photo) => (
+              <li key={photo.src}>
+                <Picture photo={photo} />
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="section visit" id="visit" aria-labelledby="visit-title">
           <div className="container visit-grid">
-            <div>
-              <h2 className="visit-title" id="visit-title">Come on by.</h2>
-              <p className="visit-address">{address}<br />Between Avenue L and Avenue M</p>
-              <a className="visit-phone mono" href={phoneHref} data-testid="link-call-visit">(254) 778-9954</a>
-              <div className="visit-details">
-                <div>
-                  <span className="visit-detail-label">Hours</span>
-                  <span className="visit-detail-value mono">Mon–Sat, 10:00 AM–9:00 PM</span><br />
-                  <span className="visit-detail-value">Closed Sunday</span>
-                </div>
-                <div>
-                  <span className="visit-detail-label">Payment</span>
-                  <span className="visit-detail-value">Cash or Check Only</span>
-                </div>
-                <div>
-                  <span className="visit-detail-label">Service</span>
-                  <span className="visit-detail-value">Dine-In, Curbside &amp; Pickup Window</span>
-                </div>
-                <div>
-                  <span className="visit-detail-label">Off I-35</span>
-                  <span className="visit-detail-value">Exit 301</span>
-                </div>
+            <div data-reveal>
+              <h2 id="visit-title">Come on by</h2>
+              <p className="visit-address">
+                {address}
+                <br />
+                Between Avenue L and Avenue M, off I-35 Exit 301
+              </p>
+              <div className="actions">
+                <CallButton testId="link-call-visit" />
+                <DirectionsButton testId="link-google-maps" />
+              </div>
+              <div className="directions">
+                <details>
+                  <summary>From I-35 South, heading north</summary>
+                  <p>Exit 301, keep right at fork to merge onto W Central Ave, right onto N 3rd St, bear left onto 1st St, follow a few blocks; restaurant is on the left between Avenue L and Avenue M.</p>
+                </details>
+                <details>
+                  <summary>From I-35 North, heading south</summary>
+                  <p>Exit 301, left onto Airport Rd / W Central Ave, right onto N 3rd St, bear left onto 1st St; restaurant is on the left between Avenue L and Avenue M.</p>
+                </details>
               </div>
             </div>
-            <div className="directions">
-              <h3>Find us on South 1st Street</h3>
-              <div className="direction-entry">
-                <strong>From I-35 South, heading north</strong>
-                <p>Exit 301, keep right at fork to merge onto W Central Ave, right onto N 3rd St, bear left onto 1st St, follow a few blocks; restaurant is on the left between Avenue L and Avenue M.</p>
-              </div>
-              <div className="direction-entry">
-                <strong>From I-35 North, heading south</strong>
-                <p>Exit 301, left onto Airport Rd / W Central Ave, right onto N 3rd St, bear left onto 1st St; restaurant is on the left between Avenue L and Avenue M.</p>
-              </div>
-              <a className="maps-button" href="https://www.google.com/maps/search/?api=1&amp;query=1219+South+1st+St+%23A%2C+Temple%2C+TX+76504" target="_blank" rel="noreferrer" data-testid="link-google-maps">Open Google Maps</a>
+
+            <div className="check" data-reveal>
+              <h3>Hours at the counter</h3>
+              <p className="check-status" aria-live="polite">{status.message}</p>
+              <ul>
+                {week.map((day, index) => {
+                  const isToday = status.day === (index + 1) % 7;
+                  return (
+                    <li key={day} className={isToday ? 'is-today' : undefined}>
+                      <span>{isToday ? `${day}, today` : day}</span>
+                      <span>{day === 'Sun' ? 'Closed' : '10 AM to 9 PM'}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+              <p className="stamp">Cash or Check Only</p>
+              <p className="check-note">Dine-In, Curbside &amp; Pickup Window. Holiday hours may differ, so call ahead.</p>
             </div>
           </div>
         </section>
       </main>
 
       <footer className="site-footer">
-        <div className="container">
-          <div className="footer-main">
-            <div>
-              <h2 className="footer-title">The Old Jody’s Restaurant</h2>
-              <p className="footer-copy">Three generations of Franks family country cooking.</p>
-              <nav className="footer-links" aria-label="Footer navigation">
-                <a href="#menu" data-testid="footer-link-menu">Menu</a>
-                <a href="#story" data-testid="footer-link-story">Story</a>
-                <a href="#visit" data-testid="footer-link-directions">Directions</a>
-              </nav>
-            </div>
-            <div>
-              <p className="footer-copy">{address}<br />Between Avenue L and Avenue M</p>
-              <p className="footer-copy"><a className="mono" href={phoneHref} data-testid="footer-link-phone">(254) 778-9954</a></p>
-            </div>
-            <div>
-              <p className="footer-copy">Monday–Saturday<br /><span className="mono">10:00 AM–9:00 PM</span><br />Closed Sunday</p>
-              <p className="footer-copy">Cash or Check Only</p>
-            </div>
-          </div>
-          <div className="footer-bottom">
-            <span>The Old Jody’s Restaurant, Temple, Texas</span>
-            <span>Dine-In, Curbside &amp; Pickup Window</span>
-          </div>
+        <div className="container footer-grid">
+          <p className="footer-title">The Old Jody’s Restaurant</p>
+          <p>
+            {address}
+            <br />
+            <a href={phoneHref} data-testid="footer-link-phone">(254) 778-9954</a>
+          </p>
+          <p>
+            Monday to Saturday, 10 AM to 9 PM
+            <br />
+            Closed Sunday. Cash or Check Only
+          </p>
+          <nav aria-label="Footer navigation">
+            <a href="#menu" data-testid="footer-link-menu">Menu</a>
+            <a href="#story" data-testid="footer-link-story">Story</a>
+            <a href="#visit" data-testid="footer-link-directions">Visit</a>
+          </nav>
+          <p className="credits">
+            Cobbler stock photo by <a href="https://unsplash.com/photos/P9L4gQuSNLk" target="_blank" rel="noreferrer">Ben Ashby on Unsplash</a>
+          </p>
         </div>
       </footer>
+
+      <div className="action-bar">
+        <CallButton testId="link-call-bar">Call</CallButton>
+        <DirectionsButton testId="link-directions-bar" />
+      </div>
     </>
   );
 }
