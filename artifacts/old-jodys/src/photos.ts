@@ -14,6 +14,7 @@ import jukeboxSrc from '@/assets/photos/jukebox.webp';
 import catfishSrc from '@/assets/photos/catfish-onion-rings.webp';
 import tapsSrc from '@/assets/photos/beer-taps.webp';
 import stewSrc from '@/assets/photos/stew-cornbread.webp';
+import steakSrc from '@/assets/photos/steak-fries.webp';
 
 export type Photo = { src: string; width: number; height: number; alt: string; focus?: string };
 
@@ -33,13 +34,13 @@ export const catfish: Photo = { src: catfishSrc, width: 661, height: 380, alt: "
 export const taps: Photo = { src: tapsSrc, width: 685, height: 1100, alt: "Draft beer taps under a Cold Beer Here sign" };
 export const stew: Photo = { src: stewSrc, width: 639, height: 812, alt: "Bowl of stew beside cornbread" };
 
-export type Plate = { id: string; name: string; note: string; price?: string; photo: Photo };
+export const steak: Photo = { src: steakSrc, width: 1200, height: 1200, alt: "Grilled steak with fries, onion and jalapeno" };
 
-export const plates: Plate[] = [
-  { id: 'chicken-fried-steak', name: 'Chicken Fried Steak', note: 'Legendary and hand-breaded.', photo: chickenFriedSteak },
-  { id: 'jody-burger', name: 'Jody Burger', note: '1/3 lb all natural, with all the fixins. Single, double or triple meat.', photo: burgers },
-  { id: 'onion-bloomer', name: 'Double-Battered Onion Bloomer', note: 'Start the table off.', price: '$6.99', photo: bloomer },
-  { id: 'peach-cobbler', name: 'Peach Cobbler', note: 'Save room. Stock photo, not from our kitchen.', photo: cobbler },
+/** Photos shown beside each menu category, in the order of `menuCategories`. */
+export const categoryPhotos: { photo: Photo; caption: string }[][] = [
+  [{ photo: chickenFriedSteak, caption: 'Chicken fried steak' }, { photo: steak, caption: 'Steak and fries' }],
+  [{ photo: hero, caption: 'Jody Burger' }, { photo: burgers, caption: 'Burgers and onion rings' }],
+  [{ photo: bloomer, caption: 'Onion bloomer' }, { photo: catfish, caption: 'Homemade onion rings, with catfish' }],
+  [{ photo: catfish, caption: 'Catfish fillets' }],
+  [{ photo: cobbler, caption: 'Cobbler (stock photo)' }, { photo: taps, caption: 'Cold beer on tap' }],
 ];
-
-export const gallery: Photo[] = [storefront, griddle, team, catfish, jukebox, stew, taps];
