@@ -1,42 +1,39 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useState } from 'react';
 
 import { address, mapsHref, menuCategories, phoneHref } from '@/data';
 import { hoursStatus } from '@/lib/hours';
 import {
-  categoryPhotos, chickenFriedSteak, griddle, hero, jukebox, neonSign, nowPhoto,
-  stew, storefront, taps, team, thenPhoto, type Photo,
+  bloomer, burgersRings, catfish, chickenFriedSteak, griddle, jodyBurger, now, storefront, then,
+  type Photo,
 } from '@/photos';
 
-const week = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-
-const figures = [
-  { value: '1958', label: 'Jody and Mary Franks start serving Temple', tone: 'coral' },
-  { value: '$6.99', label: 'Double-Battered Onion Bloomer', tone: 'paper' },
-  { value: '10AM–9PM', label: 'Monday to Saturday. Closed Sunday', tone: 'aqua' },
-  { value: 'EXIT 301', label: 'Off I-35, on South 1st between Avenue L and Avenue M', tone: 'night' },
+const navLinks = [
+  { href: '#story', label: 'Our Story', testId: 'link-story' },
+  { href: '#kitchen', label: 'The Kitchen', testId: 'link-kitchen' },
+  { href: '#tradition', label: 'Tradition', testId: 'link-tradition' },
+  { href: '#visit', label: 'Visit', testId: 'link-directions' },
 ];
 
-const bills = [
+/* Verbatim excerpts from public Tripadvisor reviews. Do not edit the quoted words. */
+const reviews = [
   {
-    number: '01', year: '1958', title: 'Jody’s Big Burger', tone: 'coral',
-    text: 'Jody and Mary Franks opened Jody’s Big Burger in Temple. Jody cooked; Mary was the carhop.',
-    photo: thenPhoto, caption: 'Jody’s Big Burger, 1960s',
+    quote: 'Burgers, club sand, chef salads, peach cobbler all done right! Good homemade dressings and sides. Never been disappointed here for many years.',
+    who: 'B2619QHjohnm, Morgan’s Point Resort, Texas',
+    when: 'August 2025',
+    href: 'https://www.tripadvisor.com/ShowUserReviews-g56754-d471026-r1023180830-Old_Jody_s_Restaurant-Temple_Texas.html',
   },
   {
-    number: '02', year: '1963', title: 'Snappy’s Drive Inn', tone: 'aqua',
-    text: 'They bought Snappy’s Drive Inn, which became Jody’s Snappy Drive Inn, known today as The Old Jody’s Restaurant.',
-    photo: nowPhoto, caption: 'The Old Jody’s, 2020',
-  },
-  {
-    number: '03', year: '1984', title: 'Joey Franks takes over', tone: 'coral',
-    text: 'Their son Joey took over. Today Joey and his wife Sheryl carry on the tradition, with another generation of grandchildren growing up in the restaurant.',
-    photo: griddle, caption: 'On the griddle',
+    quote: 'Comfort food at its finest! I had the fried shrimp which was plenty of food for dinner! Delicious! My friend ate the alligator she loved it! We would definitely go back again and recommend it.',
+    who: 'shaya479, Waco, Texas',
+    when: 'April 2026',
+    href: 'https://www.tripadvisor.com/ShowUserReviews-g56754-d471026-r1056834506-Old_Jody_s_Restaurant-Temple_Texas.html',
   },
 ];
 
-function Picture({ photo, eager = false }: { photo: Photo; eager?: boolean }) {
+function Picture({ photo, eager = false, className }: { photo: Photo; eager?: boolean; className?: string }) {
   return (
     <img
+      className={className}
       src={photo.src}
       width={photo.width}
       height={photo.height}
@@ -48,57 +45,38 @@ function Picture({ photo, eager = false }: { photo: Photo; eager?: boolean }) {
   );
 }
 
-/** Arrow, Home and End keys for a tab list. */
-function useTabs(count: number) {
-  const [active, setActive] = useState(0);
-  const refs = useRef<Array<HTMLButtonElement | null>>([]);
-
-  const tabProps = (index: number) => ({
-    ref: (node: HTMLButtonElement | null) => {
-      refs.current[index] = node;
-    },
-    type: 'button' as const,
-    role: 'tab',
-    'aria-selected': active === index,
-    tabIndex: active === index ? 0 : -1,
-    onClick: () => setActive(index),
-    onKeyDown: (event: KeyboardEvent) => {
-      const next = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: count - 1 }[event.key];
-      if (next === undefined) return;
-      event.preventDefault();
-      const wrapped = (next + count) % count;
-      setActive(wrapped);
-      refs.current[wrapped]?.focus();
-    },
-  });
-
-  return { active, tabProps };
-}
-
-function CallButton({ testId, label = 'Call (254) 778-9954' }: { testId: string; label?: string }) {
+/** Simple line cowboy hat, after the blue neon sign. */
+function Hat() {
   return (
-    <a className="button button-primary" href={phoneHref} data-testid={testId}>
-      {label}
-    </a>
+    <svg className="hat" viewBox="0 0 48 28" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M13 19C13 9 15 3 19 3c2 0 3 2 5 2s3-2 5-2c4 0 6 6 6 16" />
+      <path d="M13 17C9 17 5 15 3 12c-2 6 6 13 21 13s23-7 21-13c-2 3-6 5-10 5-4 2-18 2-22 0Z" />
+    </svg>
   );
 }
 
-function DirectionsButton({ testId, label = 'Directions · I-35 Exit 301' }: { testId: string; label?: string }) {
+function SectionMark({ number, label }: { number: string; label: string }) {
   return (
-    <a className="button button-secondary" href={mapsHref} target="_blank" rel="noreferrer" data-testid={testId}>
-      {label}
-    </a>
+    <div className="mark">
+      <span className="mark-rule" aria-hidden="true" />
+      <span className="mark-number">{number}</span>
+      <span className="badge">
+        <span aria-hidden="true">*</span>
+        {label}
+      </span>
+      <span className="mark-rule" aria-hidden="true" />
+    </div>
   );
 }
 
 function App() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [status, setStatus] = useState(() => hoursStatus());
-  const menuTabs = useTabs(menuCategories.length);
 
   useEffect(() => {
     const timer = window.setInterval(() => setStatus(hoursStatus()), 60_000);
-    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+    const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setMobileOpen(false);
     };
     window.addEventListener('keydown', onKeyDown);
@@ -108,266 +86,279 @@ function App() {
     };
   }, []);
 
-  const closeMobileNav = () => setMobileOpen(false);
+  const openMenu = () => {
+    setMenuOpen(true);
+    window.requestAnimationFrame(() => document.getElementById('full-menu')?.scrollIntoView());
+  };
 
   return (
     <>
-      <header className="site-header">
-        <div className="container nav-inner">
-          <a className="wordmark" href="#top" aria-label="The Old Jody's Restaurant home" data-testid="link-home">
-            Old Jody’s
-          </a>
-          <nav id="mobile-navigation" className={`nav-links${mobileOpen ? ' is-open' : ''}`} aria-label="Main navigation">
-            <a href="#menu" onClick={closeMobileNav} data-testid="link-menu">Menu</a>
-            <a href="#story" onClick={closeMobileNav} data-testid="link-story">Story</a>
-            <a href="#diner" onClick={closeMobileNav} data-testid="link-diner">The diner</a>
-            <a href="#visit" onClick={closeMobileNav} data-testid="link-directions">Visit</a>
-          </nav>
-          <CallButton testId="link-call-header" />
-          <button
-            className="mobile-toggle"
-            type="button"
-            aria-expanded={mobileOpen}
-            aria-controls="mobile-navigation"
-            onClick={() => setMobileOpen((open) => !open)}
-            data-testid="button-mobile-menu"
-          >
-            {mobileOpen ? 'Close' : 'Menu'}
-          </button>
-        </div>
+      <header className="top-bar">
+        <a className="wordmark" href="#top" aria-label="The Old Jody's Restaurant home" data-testid="link-home">
+          Old Jody’s
+        </a>
+        <nav id="main-nav" className={`top-links${mobileOpen ? ' is-open' : ''}`} aria-label="Main navigation">
+          {navLinks.map((link) => (
+            <a key={link.href} href={link.href} onClick={() => setMobileOpen(false)} data-testid={link.testId}>
+              {link.label}
+            </a>
+          ))}
+        </nav>
+        <a className="pill pill-nav" href={phoneHref} data-testid="link-call-header">
+          Call <span className="pill-number">(254) 778-9954</span>
+        </a>
+        <button
+          type="button"
+          className="pill menu-toggle"
+          aria-expanded={mobileOpen}
+          aria-controls="main-nav"
+          onClick={() => setMobileOpen((open) => !open)}
+          data-testid="button-mobile-menu"
+        >
+          {mobileOpen ? 'Close' : 'Menu'}
+        </button>
       </header>
 
       <main id="top">
-        <section className="hero night grain" aria-labelledby="hero-title">
-          <div className="container">
-            <ul className="stamp-bar">
-              <li>Est. 1958</li>
-              <li>Temple, TX</li>
-              <li>Cash or Check Only</li>
-            </ul>
-            <div className="marquee">
-              <figure className="marquee-food">
-                <Picture photo={hero} eager />
-              </figure>
-              <div className="marquee-sign">
-                <Picture photo={neonSign} eager />
-              </div>
-              <figure className="marquee-food">
-                <Picture photo={chickenFriedSteak} eager />
-              </figure>
-            </div>
-            <h1 id="hero-title">The Old Jody’s</h1>
-            <div className="hero-foot">
-              <p>Hand-breaded chicken fried steak and Jody Burgers on South 1st Street.</p>
-              <div className="actions">
-                <CallButton testId="link-call-hero" />
-                <DirectionsButton testId="link-directions-hero" />
-              </div>
-            </div>
+        <section className="hero" aria-labelledby="hero-title">
+          <Picture photo={storefront} eager className="hero-photo" />
+          <div className="hero-stack">
+            <p className="crest">
+              <span>Temple, TX</span>
+              <Hat />
+              <span>Est. 1958</span>
+            </p>
+            <h1 id="hero-title">Old Jody’s</h1>
+            <p className="hero-intro">
+              Pull up under the blue neon hat. The Franks family has been cooking for Temple since 1958,
+              and there’s a seat for you.
+            </p>
           </div>
         </section>
 
-        <section className="figures" aria-label="The Old Jody’s in figures">
-          <ul>
-            {figures.map((figure) => (
-              <li key={figure.value} className={`tone-${figure.tone} grain`}>
-                <span className="figure">{figure.value}</span>
-                <span className="figure-label">{figure.label}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <section className="section paper grain" id="menu" aria-labelledby="menu-title">
-          <div className="container">
-            <div className="bar-heading">
-              <h2 id="menu-title">The Menu</h2>
-              <p>Call for current pricing and seasonal specials.</p>
-            </div>
-            <div className="menu-tabs" role="tablist" aria-label="Menu categories" data-testid="menu-category-tabs">
-              {menuCategories.map((category, index) => (
-                <button
-                  key={category.label}
-                  id={`menu-tab-${index}`}
-                  aria-controls={`menu-panel-${index}`}
-                  className="menu-tab"
-                  data-testid={`tab-menu-${index}`}
-                  {...menuTabs.tabProps(index)}
-                >
-                  {category.label}
+        <section className="section" id="story" aria-labelledby="story-title">
+          <div className="wrap">
+            <SectionMark number="01" label="About" />
+            <div className="story">
+              <div className="prose">
+                <h2 id="story-title">A legacy of comfort</h2>
+                <p className="lead">
+                  It started in 1958 with Jody and Mary Franks and a little stand called Jody’s Big Burger.
+                  Jody cooked. Mary was the carhop.
+                </p>
+                <p>
+                  In 1963 they bought Snappy’s Drive Inn. It became Jody’s Snappy Drive Inn, and it’s the
+                  place Temple knows today as The Old Jody’s Restaurant.
+                </p>
+                <p>
+                  Their son Joey Franks took over in 1984. Joey and his wife Sheryl carry on the family
+                  tradition, with another generation of grandchildren growing up in the restaurant. You’ll
+                  find us on South 1st Street, just off I-35 at Exit 301.
+                </p>
+                <button type="button" className="pill" onClick={openMenu} data-testid="button-see-menu">
+                  See the Menu
                 </button>
-              ))}
-            </div>
-            {menuCategories.map((category, index) => (
-              <div
-                key={category.label}
-                className="menu-panel"
-                id={`menu-panel-${index}`}
-                role="tabpanel"
-                aria-labelledby={`menu-tab-${index}`}
-                hidden={menuTabs.active !== index}
-                tabIndex={0}
-                data-testid={`panel-menu-${index}`}
-              >
-                <div className="menu-list">
-                  {category.note && <p className="menu-subnote">{category.note}</p>}
-                  <ul>
-                    {category.items.map((item) => {
-                      const short = item.detail && item.detail.length <= 18 ? item.detail : undefined;
-                      const end = item.price ?? short;
-                      return (
-                        <li key={item.name} data-testid={`menu-item-${item.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}>
-                          <div className="menu-line">
-                            <span className="menu-name">{item.name}</span>
-                            {end && (
-                              <>
-                                <span className="leader" aria-hidden="true" />
-                                <span className={item.price ? 'menu-price' : 'menu-end'}>{end}</span>
-                              </>
-                            )}
-                          </div>
-                          {item.detail && !short && <p className="menu-detail">{item.detail}</p>}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-                <div className="menu-photos">
-                  {categoryPhotos[index].map(({ photo, caption }) => (
-                    <figure key={caption}>
-                      <Picture photo={photo} />
-                      <figcaption>{caption}</figcaption>
-                    </figure>
-                  ))}
-                </div>
               </div>
-            ))}
-          </div>
-        </section>
-
-        <section className="section paper-2 grain" id="story" aria-labelledby="story-title">
-          <div className="container">
-            <div className="bar-heading">
-              <h2 id="story-title">The Franks Family</h2>
-              <p>Three generations at the table.</p>
+              <Picture photo={chickenFriedSteak} className="cutout story-cutout" />
             </div>
-            <ol className="bills">
-              {bills.map((bill) => (
-                <li key={bill.year}>
-                  <div className={`bill-head tone-${bill.tone}`}>
-                    <span className="bill-number">{bill.number}</span>
-                    <span className="bill-year">{bill.year}</span>
-                  </div>
-                  <figure>
-                    <Picture photo={bill.photo} />
-                    <figcaption>{bill.caption}</figcaption>
-                  </figure>
-                  <h3>{bill.title}</h3>
-                  <p>{bill.text}</p>
-                </li>
-              ))}
-            </ol>
           </div>
         </section>
 
-        <section className="diner night grain" id="diner" aria-labelledby="diner-title">
-          <div className="container bar-heading">
-            <h2 id="diner-title">Around the Diner</h2>
-          </div>
-          <ul className="mosaic">
-            {[team, storefront, jukebox, stew, taps].map((photo) => (
-              <li key={photo.src}>
-                <Picture photo={photo} />
+        <section className="section" id="kitchen" aria-labelledby="kitchen-title">
+          <div className="wrap">
+            <SectionMark number="02" label="The Kitchen" />
+            <div className="section-intro">
+              <h2 id="kitchen-title">Hand-battered, never rushed</h2>
+              <p>
+                This is country cooking made for people with an appetite. Order the thing you came for, then
+                leave room to argue about what you’ll get next time.
+              </p>
+            </div>
+            <ul className="plates">
+              <li>
+                <div className="plate-art">
+                  <Picture photo={chickenFriedSteak} className="cutout" />
+                </div>
+                <h3>Chicken Fried Steak</h3>
+                <p>
+                  Our legendary plate. Hand-battered, fried golden and drowned in scratch cream gravy, the way
+                  a Texas chicken fried steak ought to arrive.
+                </p>
               </li>
-            ))}
-          </ul>
+              <li>
+                <div className="plate-art">
+                  <Picture photo={bloomer} className="cutout" />
+                </div>
+                <h3>Double-Battered Onion Bloomer</h3>
+                <p className="price">$6.99</p>
+                <p>
+                  Temple’s favorite table starter. A whole onion opened into crisp petals and set down in the
+                  middle of the table with house ranch.
+                </p>
+              </li>
+              <li>
+                <div className="plate-art plate-art-trio">
+                  <Picture photo={burgersRings} className="cutout" />
+                  <Picture photo={catfish} className="cutout" />
+                  <Picture photo={jodyBurger} className="cutout" />
+                </div>
+                <h3>Old-Fashioned Jody Burger &amp; Catfish</h3>
+                <p>
+                  A 1/3 lb Jody Burger seared on the flat-top with thick-cut bacon and cheddar, beside hand-cut
+                  onion rings. Catfish comes whole or in fillets.
+                </p>
+              </li>
+            </ul>
+
+            <div className="menu-drawer" id="full-menu">
+              <button
+                type="button"
+                className="pill"
+                aria-expanded={menuOpen}
+                aria-controls="menu-list"
+                onClick={() => setMenuOpen((open) => !open)}
+                data-testid="button-full-menu"
+              >
+                {menuOpen ? 'Close the menu' : 'Browse the full menu'}
+              </button>
+              <div id="menu-list" className="menu-list" hidden={!menuOpen}>
+                {menuCategories.map((category, index) => (
+                  <details key={category.label} open={index === 0} data-testid={`panel-menu-${index}`}>
+                    <summary data-testid={`tab-menu-${index}`}>{category.label}</summary>
+                    {category.note && <p className="menu-note">{category.note}</p>}
+                    <ul>
+                      {category.items.map((item) => (
+                        <li key={item.name}>
+                          <span className="menu-name">{item.name}</span>
+                          {item.price && <span className="menu-price">{item.price}</span>}
+                          {item.detail && <span className="menu-detail">{item.detail}</span>}
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                ))}
+                <p className="menu-note">Call (254) 778-9954 for current pricing and seasonal specials.</p>
+              </div>
+            </div>
+          </div>
         </section>
 
-        <section className="section paper grain" id="visit" aria-labelledby="visit-title">
-          <div className="container">
-            <div className="check">
-              <div className="check-head tone-night">
-                <h2 id="visit-title">Come On By</h2>
-                <p aria-live="polite">{status.message}</p>
+        <section className="section" id="tradition" aria-labelledby="tradition-title">
+          <div className="wrap">
+            <SectionMark number="03" label="Tradition" />
+            <div className="section-intro">
+              <h2 id="tradition-title">Rooted in Temple since ’58</h2>
+              <p>
+                Some folks have been coming long enough to order without looking. They pull in past the classic
+                cars, say hello across the room, and put something on the jukebox while the flat-top gets busy.
+              </p>
+              <p>
+                And we still do business the old diner way: cash or check, no cards. Dine in with us, pull up
+                curbside, or stop at the pickup window.
+              </p>
+            </div>
+            <div className="arches">
+              <figure>
+                <Picture photo={then} />
+                <figcaption>Jody’s Big Burger, 1960s</figcaption>
+              </figure>
+              <figure>
+                <Picture photo={now} />
+                <figcaption>Classic cars out front, 2020</figcaption>
+              </figure>
+              <figure>
+                <Picture photo={griddle} />
+                <figcaption>Burgers on the flat-top</figcaption>
+              </figure>
+            </div>
+          </div>
+        </section>
+
+        <section className="section" id="regulars" aria-labelledby="regulars-title">
+          <div className="wrap">
+            <SectionMark number="04" label="Regulars" />
+            <div className="section-intro">
+              <h2 id="regulars-title">Neighbors who keep coming back</h2>
+              <p>In their own words, from reviews posted on Tripadvisor.</p>
+            </div>
+            <div className="quotes">
+              {reviews.map((review) => (
+                <figure key={review.href}>
+                  <blockquote cite={review.href}>
+                    <p>“{review.quote}”</p>
+                  </blockquote>
+                  <figcaption>
+                    <a href={review.href} target="_blank" rel="noreferrer">
+                      {review.who}
+                    </a>
+                    <span>{review.when}</span>
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="closing" id="visit" aria-labelledby="visit-title">
+          <div className="wrap">
+            <Hat />
+            <h2 id="visit-title">Y’all Come Back.</h2>
+            <p className="closing-lead">
+              Come hungry and bring whoever’s riding with you. We’ll be on South 1st Street, same as ever.
+            </p>
+            <dl className="details">
+              <div>
+                <dt>Find us</dt>
+                <dd>
+                  {address}
+                  <span>Off I-35 Exit 301, between Ave L &amp; Ave M</span>
+                </dd>
               </div>
-              <div className="check-body">
-                <dl className="check-rows">
-                  <div>
-                    <dt>Address</dt>
-                    <dd>{address}<span>Between Avenue L and Avenue M</span></dd>
-                  </div>
-                  <div>
-                    <dt>Service</dt>
-                    <dd>Dine-In · Curbside · Pickup Window</dd>
-                  </div>
-                  <div>
-                    <dt>Payment</dt>
-                    <dd>Cash or Check Only</dd>
-                  </div>
-                  <div>
-                    <dt>Phone</dt>
-                    <dd><a href={phoneHref} data-testid="link-call-visit">(254) 778-9954</a></dd>
-                  </div>
-                </dl>
-                <table className="hours">
-                  <caption>Hours</caption>
-                  <tbody>
-                    {week.map((day, index) => {
-                      const isToday = status.day === (index + 1) % 7;
-                      return (
-                        <tr key={day} className={isToday ? 'is-today' : undefined}>
-                          <th scope="row">{isToday ? `${day}, today` : day}</th>
-                          <td>{day === 'Sun' ? 'Closed' : '10:00 AM–9:00 PM'}</td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
+              <div>
+                <dt>Hours</dt>
+                <dd>
+                  Mon–Sat 10:00 AM – 9:00 PM
+                  <span>Closed Sunday</span>
+                  <span className="status" aria-live="polite">{status.message}</span>
+                </dd>
               </div>
-              <div className="check-routes">
-                <details>
-                  <summary>From I-35 South, heading north</summary>
-                  <p>Exit 301, keep right at fork to merge onto W Central Ave, right onto N 3rd St, bear left onto 1st St, follow a few blocks; restaurant is on the left between Avenue L and Avenue M.</p>
-                </details>
-                <details>
-                  <summary>From I-35 North, heading south</summary>
-                  <p>Exit 301, left onto Airport Rd / W Central Ave, right onto N 3rd St, bear left onto 1st St; restaurant is on the left between Avenue L and Avenue M.</p>
-                </details>
+              <div>
+                <dt>Good to know</dt>
+                <dd>
+                  Dine-In, Curbside &amp; Pickup Window
+                  <span>Cash or Check Only</span>
+                </dd>
               </div>
-              <div className="check-foot">
-                <p className="signoff">“Y’all come back.”</p>
-                <div className="actions">
-                  <CallButton testId="link-call-check" />
-                  <DirectionsButton testId="link-google-maps" />
-                </div>
-              </div>
+            </dl>
+            <div className="actions">
+              <a className="pill" href={phoneHref} data-testid="link-call-visit">
+                Call (254) 778-9954
+              </a>
+              <a className="pill" href={mapsHref} target="_blank" rel="noreferrer" data-testid="link-google-maps">
+                Get Directions
+              </a>
+            </div>
+            <div className="routes">
+              <details>
+                <summary>From I-35 South, heading north</summary>
+                <p>Exit 301, keep right at fork to merge onto W Central Ave, right onto N 3rd St, bear left onto 1st St, follow a few blocks; restaurant is on the left between Avenue L and Avenue M.</p>
+              </details>
+              <details>
+                <summary>From I-35 North, heading south</summary>
+                <p>Exit 301, left onto Airport Rd / W Central Ave, right onto N 3rd St, bear left onto 1st St; restaurant is on the left between Avenue L and Avenue M.</p>
+              </details>
             </div>
           </div>
         </section>
       </main>
 
-      <footer className="site-footer night grain">
-        <div className="container">
-          <p className="footer-title">The Old Jody’s Restaurant</p>
-          <div className="footer-row">
-            <p>{address}</p>
-            <p><a href={phoneHref} data-testid="footer-link-phone">(254) 778-9954</a></p>
-            <nav aria-label="Footer navigation">
-              <a href="#menu" data-testid="footer-link-menu">Menu</a>
-              <a href="#story" data-testid="footer-link-story">Story</a>
-              <a href="#visit" data-testid="footer-link-directions">Visit</a>
-            </nav>
-          </div>
-          <p className="credits">
-            Cobbler stock photo by <a href="https://unsplash.com/photos/P9L4gQuSNLk" target="_blank" rel="noreferrer">Ben Ashby on Unsplash</a>
-          </p>
+      <footer className="footer">
+        <div className="wrap">
+          <span className="wordmark">Old Jody’s</span>
+          <span>The Old Jody’s Restaurant, Temple, Texas</span>
+          <a href={phoneHref} data-testid="footer-link-phone">(254) 778-9954</a>
         </div>
       </footer>
-
-      <div className="action-bar">
-        <CallButton testId="link-call-bar" label="Call" />
-        <DirectionsButton testId="link-directions-bar" label="Directions" />
-      </div>
     </>
   );
 }
