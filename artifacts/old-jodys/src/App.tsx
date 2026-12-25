@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 
+import TempleFlyoverMap from '@/components/TempleFlyoverMap';
 import { address, mapsHref, menuCategories, phoneHref } from '@/data';
 import { hoursStatus } from '@/lib/hours';
 import {
@@ -270,6 +271,13 @@ function App() {
                 <Picture photo={griddle} />
                 <figcaption>Burgers on the flat-top</figcaption>
               </figure>
+            </div>
+            <div className="flyover">
+              <p className="flyover-intro">
+                Old Jody’s sits on South 1st Street, less than a mile south of Santa Fe Plaza and historic
+                Downtown Temple.
+              </p>
+              <TempleFlyoverMap />
             </div>
           </div>
         </section>

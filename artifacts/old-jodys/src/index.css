@@ -149,6 +149,30 @@ body { margin: 0; background: var(--color-cream); color: var(--color-body); font
 .arches figure:first-child img { object-position: 72% 50%; }
 .arches figcaption { margin-top: 16px; text-align: center; font-size: 0.95rem; }
 
+/* Temple flyover */
+.flyover { margin-top: 7rem; }
+.flyover-intro { max-width: 46ch; margin: 0 auto 32px; text-align: center; font-size: 1.3rem; line-height: 1.55; color: var(--color-cedar); }
+.map-frame, .map-fallback { width: 100%; border-radius: 16px; overflow: hidden; background: var(--color-cedar); color: var(--color-cream); }
+.map-frame { position: relative; }
+.map-canvas.mapboxgl-map { position: absolute; inset: 0; font-family: var(--font-body); }
+.map-loading { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.map-fallback { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 16px; text-align: center; border: 1px solid var(--color-cedar); background-image: linear-gradient(var(--color-hairline-light) 1px, transparent 1px), linear-gradient(90deg, var(--color-hairline-light) 1px, transparent 1px); background-size: 64px 64px; background-position: center; }
+.map-fallback p { background: var(--color-cedar); padding-inline: 8px; }
+.map-coordinates { font-weight: 500; font-variant-numeric: tabular-nums; }
+.map-note { max-width: 42ch; font-size: 0.95rem; line-height: 1.5; overflow-wrap: anywhere; }
+.map-fallback .pill { color: var(--color-cream); background: var(--color-cedar); }
+.map-fallback .pill:hover { background: var(--color-blue); }
+.map-fallback :focus-visible { outline-color: var(--color-cream); }
+.map-marker { display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 8px; border-radius: 999px; background: var(--color-cedar); color: var(--color-cream); font: 500 0.85rem/1.2 var(--font-body); white-space: nowrap; }
+.map-marker-dot { width: 10px; height: 10px; flex: none; border-radius: 50%; background: var(--color-blue); border: 2px solid var(--color-cream); box-sizing: content-box; }
+.map-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-top: 16px; }
+.map-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.pill.pill-small { min-height: 44px; padding: 0 16px; font-size: 0.9rem; background: transparent; }
+.pill.pill-small[aria-pressed='true'] { background: var(--color-cedar); color: var(--color-cream); }
+.pill.pill-small:hover:enabled { background: var(--color-blue); color: var(--color-cream); }
+.pill.pill-small:disabled { opacity: 0.45; cursor: default; }
+.map-caption { font-size: 0.95rem; }
+
 .quotes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 4rem; border-block: 1px solid var(--color-hairline); }
 .quotes figure { display: flex; flex-direction: column; justify-content: space-between; gap: 32px; padding: 48px clamp(0px, 4vw, 48px); text-align: center; }
 .quotes figure + figure { border-left: 1px solid var(--color-hairline); }
@@ -203,6 +227,10 @@ body { margin: 0; background: var(--color-cream); color: var(--color-body); font
 @media (max-width: 560px) {
   .wrap { width: min(100% - 32px, 1120px); }
   .menu-list ul { columns: 1; }
+  .map-fallback { gap: 8px; padding: 8px; }
+  .map-coordinates { font-size: 0.75rem; }
+  .map-note { font-size: 0.8rem; }
+  .map-marker { font-size: 0.75rem; }
   .mark { gap: 10px; }
 }
 @media (prefers-reduced-motion: reduce) {
