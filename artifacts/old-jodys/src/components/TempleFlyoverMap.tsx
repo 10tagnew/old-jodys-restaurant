@@ -38,7 +38,7 @@ function Fallback({ failed }: { failed: boolean }) {
       <p className="map-note">
         {failed
           ? 'The 3D flyover couldn’t load just now. Directions still work.'
-          : 'Live 3D satellite flyover activates as soon as VITE_MAPBOX_TOKEN is configured.'}
+          : 'Live 3D flyover activates as soon as VITE_MAPBOX_TOKEN is configured.'}
       </p>
       <a className="pill" href={mapsHref} target="_blank" rel="noreferrer" data-testid="link-map-directions">
         Get Directions
@@ -144,8 +144,10 @@ export default function TempleFlyoverMap() {
         map = new mapboxgl.Map({
           accessToken: token,
           container,
-          style: 'mapbox://styles/mapbox/standard-satellite',
-          config: { basemap: { lightPreset: 'dusk', show3dObjects: true } },
+          style: 'mapbox://styles/mapbox/standard',
+          config: {
+            basemap: { lightPreset: 'dusk', show3dObjects: true, showRoadLabels: true, showPointOfInterestLabels: false },
+          },
           center: stops[0].center,
           zoom: stops[0].zoom,
           pitch: stops[0].pitch,
