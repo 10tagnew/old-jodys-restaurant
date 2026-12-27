@@ -46,6 +46,47 @@ function Picture({ photo, eager = false, className }: { photo: Photo; eager?: bo
   );
 }
 
+const heroVideoSrc = `${import.meta.env.BASE_URL}video/old-jodys-hero.mp4`;
+const reducedMotionQuery = '(prefers-reduced-motion: reduce)';
+
+/**
+ * Hero background: the 1960s-to-today clip, muted and looping, in the same spot as the storefront photo.
+ * Visitors who prefer reduced motion get the still neon storefront photo instead.
+ */
+function HeroMedia() {
+  const [reducedMotion, setReducedMotion] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia(reducedMotionQuery).matches,
+  );
+
+  useEffect(() => {
+    const query = window.matchMedia(reducedMotionQuery);
+    const onChange = (event: MediaQueryListEvent) => setReducedMotion(event.matches);
+    query.addEventListener('change', onChange);
+    return () => query.removeEventListener('change', onChange);
+  }, []);
+
+  if (reducedMotion) {
+    return <Picture photo={storefront} eager className="hero-photo" />;
+  }
+
+  return (
+    <video
+      className="hero-photo hero-video"
+      autoPlay
+      muted
+      loop
+      playsInline
+      preload="auto"
+      poster={storefront.src}
+      aria-hidden="true"
+      tabIndex={-1}
+      disablePictureInPicture
+    >
+      <source src={heroVideoSrc} type="video/mp4" />
+    </video>
+  );
+}
+
 /** Simple line cowboy hat, after the blue neon sign. */
 function Hat() {
   return (
@@ -122,7 +163,7 @@ function App() {
 
       <main id="top">
         <section className="hero" aria-labelledby="hero-title">
-          <Picture photo={storefront} eager className="hero-photo" />
+          <HeroMedia />
           <div className="hero-stack">
             <p className="crest">
               <span>Temple, TX</span>
