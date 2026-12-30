@@ -1,30 +1,42 @@
+import fs from 'node:fs';
 import path from 'path';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 
 import runtimeErrorOverlay from '@replit/vite-plugin-runtime-error-modal';
 
-const rawPort = process.env.PORT;
+// GitHub project Pages are served under /<repo>/. Replit still sets BASE_PATH=/.
+const DEFAULT_BASE_PATH = '/old-jodys-restaurant/';
 
-if (!rawPort) {
-  throw new Error(
-    'PORT environment variable is required but was not provided.',
-  );
+function normalizeBasePath(value: string | undefined): string {
+  const raw = (value ?? DEFAULT_BASE_PATH).trim() || DEFAULT_BASE_PATH;
+  if (raw === '.' || raw === './') return './';
+  const withLeading = raw.startsWith('/') ? raw : `/${raw}`;
+  return withLeading.endsWith('/') ? withLeading : `${withLeading}/`;
 }
 
-const port = Number(rawPort);
+const rawPort = process.env.PORT;
+const port = rawPort ? Number(rawPort) : 4173;
 
-if (Number.isNaN(port) || port <= 0) {
+if (rawPort && (Number.isNaN(port) || port <= 0)) {
   throw new Error(`Invalid PORT value: "${rawPort}"`);
 }
 
-const basePath = process.env.BASE_PATH;
+const basePath = normalizeBasePath(process.env.BASE_PATH);
 
-if (!basePath) {
-  throw new Error(
-    'BASE_PATH environment variable is required but was not provided.',
-  );
+/** GitHub Pages has no SPA rewrite, so unknown paths must still load the app. */
+function githubPagesFallback(): Plugin {
+  return {
+    name: 'github-pages-fallback',
+    closeBundle() {
+      const outDir = path.resolve(import.meta.dirname, 'dist/public');
+      const indexHtml = path.join(outDir, 'index.html');
+      if (!fs.existsSync(indexHtml)) return;
+      fs.copyFileSync(indexHtml, path.join(outDir, '404.html'));
+      fs.writeFileSync(path.join(outDir, '.nojekyll'), '');
+    },
+  };
 }
 
 export default defineConfig({
@@ -33,6 +45,7 @@ export default defineConfig({
     react(),
     tailwindcss(),
     runtimeErrorOverlay(),
+    githubPagesFallback(),
     ...(process.env.NODE_ENV !== 'production' &&
     process.env.REPL_ID !== undefined
       ? [
